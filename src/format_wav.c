@@ -382,7 +382,6 @@ wav_merge_files(char *filename,
                 WriteInfo *write_info)
 {
     int i;
-    int ret = 0;
     SampleInfo sample_info[num_files];
     unsigned long data_ptr[num_files];
     FILE *new_fp, *read_fp;
@@ -460,7 +459,6 @@ wav_merge_files(char *filename,
         if ((read_fp = fopen(filenames[i], "rb")) == NULL) {
             printf("error opening %s for reading\n", filenames[i]);
             fclose(new_fp);
-            fclose(read_fp);
             return -1;
         }
 
@@ -474,8 +472,14 @@ wav_merge_files(char *filename,
             return -1;
         }
 
-        while ((ret = fread(buf, 1, sizeof(buf), read_fp)) > 0 &&
-                           (cur_pos < end_pos)) {
+        while (cur_pos < end_pos) {
+            size_t remaining = end_pos - cur_pos;
+
+            size_t max_read = (remaining > sizeof(buf)) ? sizeof(buf) : remaining;
+            size_t ret = fread(buf, 1, max_read, read_fp);
+            if (ret <= 0) {
+                break;
+            }
 
             if ((fwrite(buf, 1, ret, new_fp)) < ret) {
                 printf("error writing to file %s\n", filename);
@@ -489,6 +493,13 @@ wav_merge_files(char *filename,
             }
 
             cur_pos += ret;
+        }
+
+        if (cur_pos != end_pos) {
+            printf("error reading file %s\n", filenames[i]);
+            fclose(new_fp);
+            fclose(read_fp);
+            return -1;
         }
 
         fclose(read_fp);
@@ -508,7 +519,7 @@ wav_merge_files(char *filename,
         write_info->pct_done = 1.0;
     }
 
-    return ret;
+    return 0;
 }
 
 

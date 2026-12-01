@@ -20,6 +20,11 @@ The format mostly follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0
 
 * Importing of track breaks via CUE file now works with any well formatted CUE file
 * mpg123-based MP3 playback live preview fix (mono vs stereo channel count bug)
+* Fix misleading error messages when merging WAV files where the number of bytes from
+  the start of audio data to the end of the file is a multiple of 4096
+* Fix trailing data being accidentally copied into the output file when merging WAV
+  files in cases where audio data length is not a multiple of 4096 bytes;
+  see `scripts/tests/wavmerge_bug.py` for details of the WAV merge buggy behaviors
 
 ## [0.16] -- 2022-12-20
 
